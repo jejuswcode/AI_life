@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>중학생 미세먼지 맞춤형 실내활동 추천기</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans KR & Jua (친근한 느낌) -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome 아이콘 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f0f4f8;
+            color: #1e293b;
+        }
+        .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+        /* 회전판 화살표 애니메이션 */
+        @keyframes bounce-subtle {
+            0%, 100% { transform: translateY(0) translateX(-50%); }
+            50% { transform: translateY(-5px) translateX(-50%); }
+        }
+        .pointer-bounce {
+            animation: bounce-subtle 1.5s infinite;
+        }
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-6 px-4 sm:px-6">
+
+    <!-- 메인 컨테이너 -->
+    <div class="w-full max-w-2xl bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100">
+        
+        <!-- 헤더 영역 -->
+        <header class="bg-gradient-to-r from-blue-600 to-indigo-600 p-6 text-white text-center relative overflow-hidden">
+            <div class="relative z-10">
+                <span class="inline-block bg-white/20 backdrop-blur-sm text-xs font-bold px-3 py-1 rounded-full mb-2">
+                    우리 학교 미세먼지 대처 가이드
+                </span>
+                <h1 class="text-2xl sm:text-3xl font-jua tracking-wide">
+                    오늘 미세먼지 어때? 뭐 하고 놀까! 😷✨
+                </h1>
+                <p class="text-blue-100 text-xs sm:text-sm mt-1">
+                    PM2.5 농도를 입력하고 우리들의 설문 결과로 실내활동을 추천받으세요!
+                </p>
+            </div>
+            <!-- 배경 장식 원 -->
+            <div class="absolute -top-10 -right-10 w-32 h-32 bg-white/10 rounded-full"></div>
+            <div class="absolute -bottom-10 -left-10 w-24 h-24 bg-white/10 rounded-full"></div>
+        </header>
+
+        <!-- 메인 콘텐츠 영역 -->
+        <main class="p-5 sm:p-8 space-y-8">
+
+            <!-- STEP 1: PM2.5 수치 입력 및 판정 -->
+            <section class="bg-slate-50 rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="bg-blue-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">1</span>
+                    <h2 class="text-lg font-bold text-slate-800">초미세먼지(PM2.5) 농도 확인</h2>
+                </div>
+                
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <div class="relative flex-1">
+                        <input type="number" id="pm25Input" placeholder="예: 25 (숫자만 입력)" min="0" max="999"
+                            class="w-full pl-4 pr-16 py-3 bg-white border-2 border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 text-lg font-bold text-slate-700 transition-colors"
+                            onkeypress="if(event.key === 'Enter') evaluatePM25()">
+                        <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-medium text-sm">㎍/㎥</span>
+                    </div>
+                    <button onclick="evaluatePM25()" 
+                        class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold py-3 px-6 rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <span>농도 판정하기</span>
+                    </button>
+                </div>
+
+                <!-- 환경부 기준 안내 뱃지 -->
+                <div class="flex flex-wrap gap-1.5 mt-3 text-[11px] text-slate-500">
+                    <span class="px-2 py-0.5 bg-blue-100 text-blue-700 rounded-md font-medium">좋음: 0~15</span>
+                    <span class="px-2 py-0.5 bg-green-100 text-green-700 rounded-md font-medium">보통: 16~35</span>
+                    <span class="px-2 py-0.5 bg-amber-100 text-amber-700 rounded-md font-medium">나쁨: 36~75</span>
+                    <span class="px-2 py-0.5 bg-red-100 text-red-700 rounded-md font-medium">매우나쁨: 75 초과</span>
+                </div>
+
+                <!-- 판정 결과 출력 박스 -->
+                <div id="pmResultBox" class="hidden mt-4 p-4 rounded-xl border-2 transition-all duration-300">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div id="pmIcon" class="text-3xl sm:text-4xl">😊</div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold uppercase tracking-wider opacity-75">환경부 기준 판정</span>
+                                    <span id="pmValueBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-white/60"></span>
+                                </div>
+                                <h3 id="pmGradeText" class="text-xl sm:text-2xl font-jua mt-0.5"></h3>
+                            </div>
+                        </div>
+                    </div>
+                    <p id="pmAdviceText" class="text-sm mt-2 font-medium opacity-90"></p>
+                </div>
+            </section>
+
+            <!-- STEP 2: 상황 선택 및 설문 데이터 기반 추천 -->
+            <section class="bg-slate-50 rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="bg-indigo-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">2</span>
+                    <h2 class="text-lg font-bold text-slate-800">언제 활동하나요? (상황 선택)</h2>
+                </div>
+
+                <!-- 상황 선택 버튼 그룹 -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mb-5">
+                    <button onclick="selectSituation('lunch')" id="btn-lunch"
+                        class="situation-btn py-3.5 px-2 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 font-bold text-slate-700 transition-all flex flex-col items-center gap-1 shadow-sm">
+                        <span class="text-xl">🍱</span>
+                        <span class="text-sm sm:text-base">점심시간</span>
+                    </button>
+                    <button onclick="selectSituation('pe')" id="btn-pe"
+                        class="situation-btn py-3.5 px-2 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 font-bold text-slate-700 transition-all flex flex-col items-center gap-1 shadow-sm">
+                        <span class="text-xl">⚽</span>
+                        <span class="text-sm sm:text-base">체육시간</span>
+                    </button>
+                    <button onclick="selectSituation('afterSchool')" id="btn-afterSchool"
+                        class="situation-btn py-3.5 px-2 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 font-bold text-slate-700 transition-all flex flex-col items-center gap-1 shadow-sm">
+                        <span class="text-xl">🎒</span>
+                        <span class="text-sm sm:text-base">방과후</span>
+                    </button>
+                    <button onclick="selectSituation('weekend')" id="btn-weekend"
+                        class="situation-btn py-3.5 px-2 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 font-bold text-slate-700 transition-all flex flex-col items-center gap-1 shadow-sm">
+                        <span class="text-xl">🏡</span>
+                        <span class="text-sm sm:text-base">주말</span>
+                    </button>
+                </div>
+
+                <!-- 설문 결과 추천 리스트 표시 영역 -->
+                <div id="surveyResultArea" class="hidden space-y-4">
+                    <div class="bg-white p-4 rounded-xl border border-indigo-100 shadow-sm">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md">
+                                📊 중학생 설문 결과 (<span id="selectedSituationTitle"></span>)
+                            </span>
+                            <span class="text-xs text-slate-400">선호도 순위</span>
+                        </div>
+                        
+                        <!-- 1위 추천 배너 -->
+                        <div class="bg-gradient-to-r from-indigo-50 to-blue-50 p-3.5 rounded-xl border border-indigo-200/60 mb-3 flex items-center justify-between">
+                            <div>
+                                <span class="text-xs font-bold text-indigo-500">🏆 가장 인기 있는 추천 활동</span>
+                                <h4 id="topActivityName" class="text-lg font-bold text-slate-800 mt-0.5"></h4>
+                            </div>
+                            <span id="topActivityPercent" class="text-2xl font-jua text-indigo-600"></span>
+                        </div>
+
+                        <!-- 전체 항목 막대 그래프 -->
+                        <div id="surveyBarsContainer" class="space-y-2.5">
+                            <!-- JS로 동적 생성 -->
+                        </div>
+                    </div>
+
+                    <!-- 회전판 열기 버튼 -->
+                    <button onclick="openRouletteSection()" 
+                        class="w-full py-3.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 active:scale-[0.99] text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-base">
+                        <i class="fa-solid fa-dharmachakra fa-spin-pulse"></i>
+                        <span>고민될 땐? 랜덤 선택 회전판 돌리기!</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- STEP 3: 랜덤 선택 회전판 (룰렛) 섹션 -->
+            <section id="rouletteSection" class="hidden bg-amber-50/70 rounded-2xl p-5 border-2 border-amber-200/80 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="bg-amber-500 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">3</span>
+                        <h2 class="text-lg font-bold text-slate-800">랜덤 활동 회전판</h2>
+                    </div>
+                    <span id="rouletteSituationBadge" class="text-xs font-bold bg-amber-200/70 text-amber-800 px-2.5 py-1 rounded-full"></span>
+                </div>
+
+                <!-- 사용자 맞춤 항목 추가 (최대 1개) -->
+                <div class="bg-white p-3.5 rounded-xl border border-amber-200 mb-5">
+                    <label class="block text-xs font-bold text-slate-600 mb-1.5">
+                        ➕ 나만의 활동 추가하기 <span class="text-amber-600 font-normal">(최대 1개까지 추가 가능)</span>
+                    </label>
+                    <div class="flex gap-2" id="addCustomInputGroup">
+                        <input type="text" id="customActivityInput" placeholder="예: 웹툰 보기, 코인노래방 등" maxlength="12"
+                            class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-amber-500"
+                            onkeypress="if(event.key === 'Enter') addCustomActivity()">
+                        <button onclick="addCustomActivity()" 
+                            class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors whitespace-nowrap">
+                            항목 추가
+                        </button>
+                    </div>
+                    <!-- 추가된 항목 표시 및 삭제 버튼 -->
+                    <div id="customActivityTagArea" class="hidden mt-2 flex items-center justify-between bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200">
+                        <span class="text-xs font-bold text-amber-900">
+                            ✨ 추가된 항목: <span id="customActivityNameDisplay" class="underline"></span>
+                        </span>
+                        <button onclick="removeCustomActivity()" class="text-xs text-red-500 hover:text-red-700 font-bold">
+                            <i class="fa-solid fa-trash-can"></i> 삭제
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 캔버스 회전판 영역 -->
+                <div class="relative flex flex-col items-center justify-center my-4">
+                    <!-- 상단 지시 화살표 (핀) -->
+                    <div class="absolute -top-3 left-1/2 -translate-x-1/2 z-20 pointer-bounce drop-shadow-md">
+                        <svg width="36" height="42" viewBox="0 0 36 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M18 42L2.41154 15L33.5885 15L18 42Z" fill="#EF4444"/>
+                            <circle cx="18" cy="14" r="12" fill="#EF4444" stroke="white" stroke-width="3"/>
+                            <circle cx="18" cy="14" r="4" fill="white"/>
+                        </svg>
+                    </div>
+
+                    <!-- 회전판 캔버스 컨테이너 -->
+                    <div class="w-full max-w-[320px] sm:max-w-[360px] aspect-square relative flex items-center justify-center">
+                        <canvas id="wheelCanvas" class="w-full h-full rounded-full shadow-lg border-4 border-white"></canvas>
+                        <!-- 중앙 원형 장식 -->
+                        <div class="absolute w-12 h-12 bg-white rounded-full shadow-md border-4 border-amber-400 flex items-center justify-center z-10">
+                            <span class="text-xs font-jua text-amber-600">PICK</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 회전 / 정지 컨트롤 버튼 -->
+                <div class="flex gap-3 mt-6">
+                    <button id="spinBtn" onclick="startSpin()" 
+                        class="flex-1 py-3.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold rounded-xl shadow-md transition-all text-base flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-play"></i>
+                        <span>회전 시작</span>
+                    </button>
+                    <button id="stopBtn" onclick="stopSpin()" disabled
+                        class="flex-1 py-3.5 bg-red-500 hover:bg-red-600 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold rounded-xl shadow-md transition-all text-base flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-stop"></i>
+                        <span>정지!</span>
+                    </button>
+                </div>
+
+                <!-- 최종 당첨 결과 모달/박스 -->
+                <div id="winnerBox" class="hidden mt-5 p-4 bg-white rounded-xl border-2 border-amber-400 text-center shadow-md transform transition-all">
+                    <span class="text-xs font-bold text-amber-600 bg-amber-100 px-3 py-1 rounded-full">🎉 오늘의 선택된 활동 🎉</span>
+                    <h3 id="winnerText" class="text-2xl sm:text-3xl font-jua text-slate-800 mt-2"></h3>
+                    <p class="text-xs text-slate-500 mt-1">친구들과 함께 즐겁고 안전한 실내 시간 보내세요!</p>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- 푸터 -->
+        <footer class="bg-slate-100 py-4 px-6 text-center text-xs text-slate-400 border-t border-slate-200/60">
+            환경부 초미세먼지(PM2.5) 예보 기준 및 제공된 학생 설문조사 데이터 기반
+        </footer>
+    </div>
+
+    <!-- 커스텀 알림 토스트 메시지 (alert() 대체) -->
+    <div id="toastMessage" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-5 py-3 rounded-full shadow-lg text-sm font-medium opacity-0 pointer-events-none transition-opacity duration-300 z-50 flex items-center gap-2">
+        <i class="fa-solid fa-circle-info text-amber-400"></i>
+        <span id="toastText">알림 메시지</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 제공된 설문 데이터 정의 (이미지 표 기반)
+        // ==========================================
+        const surveyData = {
+            lunch: {
+                title: "점심시간",
+                items: [
+                    { name: "운동 체육관", percent: 37 },
+                    { name: "교실에서 쉬기/영화보기", percent: 26 },
+                    { name: "보드게임/컴퓨터/카페", percent: 17 },
+                    { name: "독서 도서관", percent: 12 },
+                    { name: "기타", percent: 8 }
+                ]
+            },
+            pe: {
+                title: "체육시간",
+                items: [
+                    { name: "교실에서 쉬기/영화보기", percent: 46 },
+                    { name: "보드게임/컴퓨터/카페", percent: 27 },
+                    { name: "운동 체육관", percent: 17 },
+                    { name: "기타", percent: 6 },
+                    { name: "독서 도서관", percent: 4 }
+                ]
+            },
+            afterSchool: {
+                title: "방과후",
+                items: [
+                    { name: "보드게임/컴퓨터/카페", percent: 48 },
+                    { name: "운동 체육관", percent: 25 },
+                    { name: "독서 도서관", percent: 15 },
+                    { name: "기타", percent: 9 },
+                    { name: "교실에서 쉬기/영화보기", percent: 3 }
+                ]
+            },
+            weekend: {
+                title: "주말",
+                items: [
+                    { name: "독서 도서관", percent: 35 },
+                    { name: "보드게임/컴퓨터/카페", percent: 28 },
+                    { name: "운동 체육관", percent: 17 },
+                    { name: "교실에서 쉬기/영화보기", percent: 12 },
+                    { name: "기타", percent: 8 }
+                ]
+            }
+        };
+
+        // 상태 관리 변수
+        let currentSituation = null;
+        let customItem = null; // 사용자가 추가한 최대 1개의 항목
+        
+        // 회전판 관련 변수
+        let wheelItems = [];
+        const wheelColors = [
+            "#FF6B6B", // 코랄 레드
+            "#4ECDC4", // 민트 터콰이즈
+            "#FFD166", // 웜 옐로우
+            "#6A89CC", // 소프트 블루
+            "#A29BFE", // 라벤더 퍼플
+            "#FF9F43"  // 오렌지 (추가 항목용)
+        ];
+        
+        let currentAngle = 0;       // 현재 회전 각도 (라디안)
+        let angularVelocity = 0;    // 현재 회전 속도
+        let isSpinning = false;     // 회전 중 여부
+        let isStopping = false;     // 정지 버튼 클릭 후 감속 중 여부
+        let animationFrameId = null;
+
+        // ==========================================
+        // 2. 토스트 메시지 유틸리티 (alert 대체)
+        // ==========================================
+        function showToast(message) {
+            const toast = document.getElementById('toastMessage');
+            const toastText = document.getElementById('toastText');
+            toastText.textContent = message;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        // ==========================================
+        // 3. PM2.5 농도 판정 로직 (환경부 기준)
+        // ==========================================
+        function evaluatePM25() {
+            const inputEl = document.getElementById('pm25Input');
+            const valStr = inputEl.value.trim();
+            
+            if (valStr === "" || isNaN(valStr) || Number(valStr) < 0) {
+                showToast("올바른 PM2.5 수치를 입력해주세요 (0 이상의 숫자).");
+                inputEl.focus();
+                return;
+            }
+
+            const pm25 = Number(valStr);
+            const resultBox = document.getElementById('pmResultBox');
+            const pmIcon = document.getElementById('pmIcon');
+            const pmValueBadge = document.getElementById('pmValueBadge');
+            const pmGradeText = document.getElementById('pmGradeText');
+            const pmAdviceText = document.getElementById('pmAdviceText');
+
+            // 스타일 초기화
+            resultBox.className = "mt-4 p-4 rounded-xl border-2 transition-all duration-300";
+            pmValueBadge.textContent = `${pm25} ㎍/㎥`;
+
+            // 환경부 기준: 좋음 0~15, 보통 16~35, 나쁨 36~75, 매우나쁨 75 초과
+            if (pm25 <= 15) {
+                resultBox.classList.add("bg-blue-50", "border-blue-300", "text-blue-900");
+                pmIcon.textContent = "🥰";
+                pmGradeText.textContent = "좋음 (0~15)";
+                pmAdviceText.textContent = "공기가 아주 맑아요! 야외 활동도 좋지만, 실내활동을 원한다면 아래에서 선택해보세요.";
+            } else if (pm25 <= 35) {
+                resultBox.classList.add("bg-green-50", "border-green-300", "text-green-900");
+                pmIcon.textContent = "🙂";
+                pmGradeText.textContent = "보통 (16~35)";
+                pmAdviceText.textContent = "무난한 대기 상태예요. 컨디션에 따라 아래 추천 실내활동을 즐겨보세요!";
+            } else if (pm25 <= 75) {
+                resultBox.classList.add("bg-amber-50", "border-amber-400", "text-amber-900");
+                pmIcon.textContent = "😷";
+                pmGradeText.textContent = "나쁨 (36~75)";
+                pmAdviceText.textContent = "미세먼지가 나쁨 수준입니다! 가급적 야외 활동을 자제하고 아래 실내활동을 추천해요.";
+            } else {
+                resultBox.classList.add("bg-red-50", "border-red-400", "text-red-900");
+                pmIcon.textContent = "🚨";
+                pmGradeText.textContent = "매우나쁨 (75 초과)";
+                pmAdviceText.textContent = "초미세먼지 경보 수준! 외출을 삼가고 반드시 실내에서 안전하게 활동하세요.";
+            }
+
+            resultBox.classList.remove("hidden");
+        }
+
+        // ==========================================
+        // 4. 상황 선택 및 설문 결과 표시
+        // ==========================================
+        function selectSituation(situationKey) {
+            if (isSpinning) {
+                showToast("회전판이 돌아가는 중에는 상황을 변경할 수 없습니다.");
+                return;
+            }
+
+            currentSituation = situationKey;
+            const data = surveyData[situationKey];
+
+            // 버튼 활성화 스타일 업데이트
+            document.querySelectorAll('.situation-btn').forEach(btn => {
+                btn.classList.remove('border-indigo-600', 'bg-indigo-50', 'text-indigo-700', 'ring-2', 'ring-indigo-200');
+                btn.classList.add('border-slate-200', 'bg-white', 'text-slate-700');
+            });
+            const activeBtn = document.getElementById(`btn-${situationKey}`);
+            activeBtn.classList.remove('border-slate-200', 'bg-white', 'text-slate-700');
+            activeBtn.classList.add('border-indigo-600', 'bg-indigo-50', 'text-indigo-700', 'ring-2', 'ring-indigo-200');
+
+            // 설문 결과 영역 표시
+            const resultArea = document.getElementById('surveyResultArea');
+            resultArea.classList.remove('hidden');
+
+            document.getElementById('selectedSituationTitle').textContent = data.title;
+            
+            // 1위 활동 표시 (데이터는 이미 내림차순 정렬되어 있음)
+            const topItem = data.items[0];
+            document.getElementById('topActivityName').textContent = topItem.name;
+            document.getElementById('topActivityPercent').textContent = `${topItem.percent}%`;
+
+            // 전체 설문 비율 막대 그래프 생성
+            const barsContainer = document.getElementById('surveyBarsContainer');
+            barsContainer.innerHTML = '';
+
+            data.items.forEach((item, index) => {
+                const isFirst = index === 0;
+                const barColor = isFirst ? 'bg-indigo-600' : 'bg-slate-400';
+                const textColor = isFirst ? 'text-indigo-700 font-bold' : 'text-slate-600';
+
+                const row = document.createElement('div');
+                row.className = 'text-xs';
+                row.innerHTML = `
+                    <div class="flex justify-between mb-1 ${textColor}">
+                        <span>${index + 1}위. ${item.name}</span>
+                        <span>${item.percent}%</span>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                        <div class="${barColor} h-2 rounded-full transition-all duration-500" style="width: ${item.percent}%"></div>
+                    </div>
+                `;
+                barsContainer.appendChild(row);
+            });
+
+            // 이미 회전판이 열려있다면 데이터 즉시 갱신
+            if (!document.getElementById('rouletteSection').classList.contains('hidden')) {
+                updateWheelData();
+            }
+        }
+
+        // ==========================================
+        // 5. 회전판(룰렛) 관리 및 항목 추가/삭제
+        // ==========================================
+        function openRouletteSection() {
+            if (!currentSituation) {
+                showToast("먼저 상황(점심시간, 방과후, 주말)을 선택해주세요!");
+                return;
+            }
+            const rouletteSection = document.getElementById('rouletteSection');
+            rouletteSection.classList.remove('hidden');
+            
+            // 부드러운 스크롤 이동
+            rouletteSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            
+            updateWheelData();
+        }
+
+        function updateWheelData() {
+            if (!currentSituation) return;
+            const data = surveyData[currentSituation];
+            document.getElementById('rouletteSituationBadge').textContent = `${data.title} 기준`;
+
+            // 기본 설문 항목 이름 추출
+            wheelItems = data.items.map(item => item.name);
+
+            // 사용자가 추가한 항목이 있다면 마지막에 추가
+            if (customItem) {
+                wheelItems.push(customItem);
+            }
+
+            // 당첨 결과 박스 숨김 초기화
+            document.getElementById('winnerBox').classList.add('hidden');
+            
+            resizeAndDrawWheel();
+        }
+
+        // 나만의 항목 1개 추가
+        function addCustomActivity() {
+            if (isSpinning) {
+                showToast("회전 중에는 항목을 추가할 수 없습니다.");
+                return;
+            }
+            if (customItem) {
+                showToast("추가 항목은 최대 1개까지만 등록할 수 있습니다.");
+                return;
+            }
+
+            const input = document.getElementById('customActivityInput');
+            const val = input.value.trim();
+
+            if (!val) {
+                showToast("추가할 활동 이름을 입력해주세요.");
+                input.focus();
+                return;
+            }
+
+            customItem = val;
+            input.value = "";
+            
+            // UI 업데이트
+            document.getElementById('addCustomInputGroup').classList.add('hidden');
+            document.getElementById('customActivityNameDisplay').textContent = customItem;
+            document.getElementById('customActivityTagArea').classList.remove('hidden');
+
+            showToast(`'${customItem}' 항목이 회전판에 추가되었습니다!`);
+            updateWheelData();
+        }
+
+        // 추가된 항목 삭제
+        function removeCustomActivity() {
+            if (isSpinning) {
+                showToast("회전 중에는 항목을 삭제할 수 없습니다.");
+                return;
+            }
+            customItem = null;
+            
+            // UI 복구
+            document.getElementById('customActivityTagArea').classList.add('hidden');
+            document.getElementById('addCustomInputGroup').classList.remove('hidden');
+
+            showToast("추가된 항목이 삭제되었습니다.");
+            updateWheelData();
+        }
+
+        // ==========================================
+        // 6. Canvas 룰렛 그리기 및 물리 애니메이션
+        // ==========================================
+        function resizeAndDrawWheel() {
+            const canvas = document.getElementById('wheelCanvas');
+            if (!canvas) return;
+
+            // 고해상도(Retina) 디스플레이 대응
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            
+            // 화면에 보이지 않을 때 방어 코드
+            if (rect.width === 0) return;
+
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            drawWheel(ctx, rect.width, rect.height);
+        }
+
+        function drawWheel(ctx, width, height) {
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const radius = Math.min(centerX, centerY) - 4;
+            const totalItems = wheelItems.length;
+            if (totalItems === 0) return;
+
+            const arcSize = (2 * Math.PI) / totalItems;
+
+            ctx.clearRect(0, 0, width, height);
+
+            for (let i = 0; i < totalItems; i++) {
+                const angle = currentAngle + i * arcSize;
+                
+                // 부채꼴 그리기
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, angle, angle + arcSize);
+                ctx.closePath();
+
+                ctx.fillStyle = wheelColors[i % wheelColors.length];
+                ctx.fill();
+
+                // 경계선 그리기
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = "#ffffff";
+                ctx.stroke();
+
+                // 텍스트 그리기
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(angle + arcSize / 2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = "#ffffff";
+                ctx.font = "bold 13px 'Noto Sans KR', sans-serif";
+                
+                // 텍스트 가독성을 위한 그림자
+                ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
+                ctx.shadowBlur = 3;
+                ctx.shadowOffsetX = 1;
+                ctx.shadowOffsetY = 1;
+
+                // 긴 텍스트 줄바꿈 또는 축약 처리
+                const text = wheelItems[i];
+                if (text.length > 9) {
+                    const mid = Math.ceil(text.length / 2);
+                    const line1 = text.slice(0, mid);
+                    const line2 = text.slice(mid);
+                    ctx.fillText(line1, radius - 18, -4);
+                    ctx.fillText(line2, radius - 18, 12);
+                } else {
+                    ctx.fillText(text, radius - 18, 5);
+                }
+                
+                ctx.restore();
+            }
+        }
+
+        // 회전 시작 버튼 클릭
+        function startSpin() {
+            if (isSpinning) return;
+            
+            isSpinning = true;
+            isStopping = false;
+            angularVelocity = 0.35 + Math.random() * 0.1; // 초기 회전 속도
+
+            document.getElementById('spinBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            document.getElementById('winnerBox').classList.add('hidden');
+
+            animateWheel();
+        }
+
+        // 정지 버튼 클릭
+        function stopSpin() {
+            if (!isSpinning || isStopping) return;
+            
+            isStopping = true;
+            document.getElementById('stopBtn').disabled = true;
+        }
+
+        // 애니메이션 루프
+        function animateWheel() {
+            if (!isSpinning) return;
+
+            currentAngle += angularVelocity;
+            currentAngle %= (2 * Math.PI);
+
+            if (isStopping) {
+                // 정지 버튼을 누르면 서서히 감속 (마찰력 적용)
+                angularVelocity *= 0.965;
+
+                // 속도가 충분히 느려지면 완전히 정지하고 결과 판정
+                if (angularVelocity < 0.002) {
+                    isSpinning = false;
+                    isStopping = false;
+                    angularVelocity = 0;
+                    
+                    document.getElementById('spinBtn').disabled = false;
+                    determineWinner();
+                    resizeAndDrawWheel();
+                    return;
+                }
+            }
+
+            resizeAndDrawWheel();
+            animationFrameId = requestAnimationFrame(animateWheel);
+        }
+
+        // 12시 방향 화살표(핀)가 가리키는 당첨 항목 계산
+        function determineWinner() {
+            const totalItems = wheelItems.length;
+            const arcSize = (2 * Math.PI) / totalItems;
+
+            // 12시 방향은 Canvas 각도 기준 1.5 * Math.PI (270도)
+            const pointerAngle = (1.5 * Math.PI);
+            
+            // 현재 회전 각도를 보정하여 화살표 위치의 상대 각도 계산
+            let relativeAngle = (pointerAngle - currentAngle) % (2 * Math.PI);
+            if (relativeAngle < 0) {
+                relativeAngle += 2 * Math.PI;
+            }
+
+            const winningIndex = Math.floor(relativeAngle / arcSize);
+            const winnerName = wheelItems[winningIndex];
+
+            // 결과 출력
+            const winnerBox = document.getElementById('winnerBox');
+            const winnerText = document.getElementById('winnerText');
+            
+            winnerText.textContent = winnerName;
+            winnerBox.classList.remove('hidden');
+            
+            // 살짝 튀어오르는 효과
+            winnerBox.classList.add('scale-105');
+            setTimeout(() => {
+                winnerBox.classList.remove('scale-105');
+            }, 200);
+        }
+
+        // 창 크기 변경 시 캔버스 반응형 리사이징
+        window.addEventListener('resize', () => {
+            if (!document.getElementById('rouletteSection').classList.contains('hidden')) {
+                resizeAndDrawWheel();
+            }
+        });
+
+        // 초기 로드 시 실행
+        window.onload = function() {
+            // 기본 예시로 점심시간을 미리 선택해두거나 사용자가 누르도록 대기
+            // 여기서는 사용자가 직접 누르는 재미를 위해 대기 상태로 둡니다.
+        };
+    </script>
+</body>
+</html>
